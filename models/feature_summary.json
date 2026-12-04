@@ -1,0 +1,86 @@
+{
+  "cadence_spm": {
+    "control": {
+      "mean": 111.343,
+      "std": 8.157,
+      "n": 92
+    },
+    "parkinsons": {
+      "mean": 111.748,
+      "std": 11.676,
+      "n": 214
+    }
+  },
+  "stride_time_s": {
+    "control": {
+      "mean": 1.084,
+      "std": 0.08,
+      "n": 92
+    },
+    "parkinsons": {
+      "mean": 1.087,
+      "std": 0.134,
+      "n": 214
+    }
+  },
+  "stride_time_cv_pct": {
+    "control": {
+      "mean": 2.387,
+      "std": 1.057,
+      "n": 92
+    },
+    "parkinsons": {
+      "mean": 2.822,
+      "std": 1.045,
+      "n": 214
+    }
+  },
+  "stance_pct": {
+    "control": {
+      "mean": 60.866,
+      "std": 1.306,
+      "n": 92
+    },
+    "parkinsons": {
+      "mean": 62.355,
+      "std": 2.163,
+      "n": 214
+    }
+  },
+  "swing_pct": {
+    "control": {
+      "mean": 39.183,
+      "std": 1.338,
+      "n": 92
+    },
+    "parkinsons": {
+      "mean": 37.706,
+      "std": 2.179,
+      "n": 214
+    }
+  },
+  "swing_time_cv_pct": {
+    "control": {
+      "mean": 3.443,
+      "std": 0.807,
+      "n": 92
+    },
+    "parkinsons": {
+      "mean": 4.981,
+      "std": 2.429,
+      "n": 214
+    }
+  },
+  "swing_asymmetry_pct": {
+    "control": {
+      "mean": 2.12,
+      "std": 1.561,
+      "n": 92
+    },
+    "parkinsons": {
+      "mean": 4.361,
+      "std": 4.566,
+      "n": 214
+    }
+  }
+}

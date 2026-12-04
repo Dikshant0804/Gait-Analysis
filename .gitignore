@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# large / generated data
+data/raw/
+data/processed/
+outputs/
+
+# keep: models/ (trained weights, metrics, plots) and data/samples/ (demo recordings)

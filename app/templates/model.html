@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Model & results{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Model & results</h1>
+  <p class="lead">How the LSTM was built, trained and evaluated. All numbers come from people the model never saw
+    during training.</p>
+</header>
+
+{% if not metrics %}
+<section class="card"><h2>No trained model yet</h2>
+  <p>Run <code>python scripts/download_data.py</code> and then <code>python -m src.train</code>.</p></section>
+{% else %}
+<section class="two-col">
+  <article class="card">
+    <h2>Dataset</h2>
+    <table class="table">
+      <tbody>
+        <tr><td>Source</td><td>PhysioNet - Gait in Parkinson's Disease (gaitpdb 1.0.0)</td></tr>
+        <tr><td>Subjects</td><td>{{ metrics.dataset.subjects }} ({{ metrics.dataset.subjects_pd }} Parkinson's, {{ metrics.dataset.subjects_control }} control)</td></tr>
+        <tr><td>Recordings</td><td>{{ metrics.dataset.recordings }} ({{ metrics.dataset.recordings_pd }} PD, {{ metrics.dataset.recordings_control }} control)</td></tr>
+        <tr><td>Signals</td><td>18 VGRF channels (8 + 8 sensors, 2 totals), 100 Hz</td></tr>
+        <tr><td>Split (by subject)</td><td>{{ metrics.split.train_subjects }} train · {{ metrics.split.val_subjects }} validation · {{ metrics.split.test_subjects }} test</td></tr>
+        <tr><td>Windows</td><td>{{ '{:,}'.format(metrics.split.train_windows) }} train · {{ '{:,}'.format(metrics.split.val_windows) }} validation</td></tr>
+      </tbody>
+    </table>
+  </article>
+  <article class="card">
+    <h2>Architecture</h2>
+    <div class="arch">
+      <div class="arch-box">Input<br><small>{{ (metrics.model.window_sec * metrics.model.model_fs)|int }} steps × 18 channels ({{ metrics.model.window_sec }} s @ {{ metrics.model.model_fs }} Hz)</small></div>
+      <div class="arch-arrow">↓</div>
+      <div class="arch-box hl">{{ 'Bidirectional ' if metrics.model.bidirectional }}LSTM × {{ metrics.model.layers }}<br><small>{{ metrics.model.hidden }} units per direction, dropout {{ metrics.model.dropout }}</small></div>
+      <div class="arch-arrow">↓</div>
+      <div class="arch-box">Temporal attention pooling<br><small>learned weight for every time step</small></div>
+      <div class="arch-arrow">↓</div>
+      <div class="arch-box">LayerNorm → Dense(32, ReLU) → Dense(1, sigmoid)<br><small>P(Parkinson's)</small></div>
+    </div>
+    <p class="muted small">{{ '{:,}'.format(metrics.model.parameters) }} trainable parameters · trained {{ metrics.training.epochs_run }} epochs
+      in {{ '%.0f'|format(metrics.training.seconds) }} s on {{ metrics.training.device|upper }} · AdamW, class-weighted BCE, early stopping on validation loss.</p>
+  </article>
+</section>
+
+<section class="card">
+  <h2>Test-set performance</h2>
+  <p class="muted">Each recording is split into overlapping windows. Window predictions are averaged to give a
+    recording prediction, and recordings are averaged to give one prediction per person.</p>
+  <table class="table metrics">
+    <thead><tr><th>Level</th><th class="num">n</th><th class="num">Accuracy</th><th class="num">Sensitivity</th>
+      <th class="num">Specificity</th><th class="num">Precision</th><th class="num">F1</th><th class="num">ROC AUC</th></tr></thead>
+    <tbody>
+    {% for level in ['window', 'recording', 'subject'] %}{% set m = metrics.test[level] %}
+      <tr class="{{ 'hl' if level == 'subject' }}"><td>{{ level|capitalize }}</td><td class="num">{{ m.n }}</td>
+        <td class="num">{{ '%.1f'|format(m.accuracy*100) }}%</td><td class="num">{{ '%.1f'|format(m.sensitivity*100) }}%</td>
+        <td class="num">{{ '%.1f'|format(m.specificity*100) }}%</td><td class="num">{{ '%.1f'|format(m.precision*100) }}%</td>
+        <td class="num">{{ '%.3f'|format(m.f1) }}</td><td class="num">{{ '%.3f'|format(m.auc) }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if metrics.cross_validation %}
+  <h3>{{ metrics.cross_validation.k }}-fold subject-wise cross-validation</h3>
+  <table class="table metrics">
+    <thead><tr><th>Level</th><th class="num">Accuracy</th><th class="num">Sensitivity</th><th class="num">Specificity</th><th class="num">F1</th><th class="num">ROC AUC</th></tr></thead>
+    <tbody>
+    {% for level, m in metrics.cross_validation.summary.items() %}
+      <tr class="{{ 'hl' if level == 'subject' }}"><td>{{ level|capitalize }}</td>
+      {% for k in ['accuracy','sensitivity','specificity','f1','auc'] %}
+        <td class="num">{{ '%.3f'|format(m[k].mean) }} <span class="muted">± {{ '%.3f'|format(m[k].std) }}</span></td>
+      {% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</section>
+
+<section class="plot-grid">
+  {% set captions = {'training_curves.png': 'Training curves', 'roc_curve.png': 'ROC curves (test subjects)',
+                     'confusion_matrix.png': 'Confusion matrix (test recordings)', 'gait_features.png': 'Gait parameters: control vs Parkinson\'s'} %}
+  {% for p in plots %}
+  <figure class="card {{ 'wide' if p in ['training_curves.png', 'gait_features.png'] }}">
+    <img src="/model-assets/{{ p }}" alt="{{ captions.get(p, p) }}" loading="lazy">
+    <figcaption>{{ captions.get(p, p) }}</figcaption>
+  </figure>
+  {% endfor %}
+</section>
+
+{% if summary %}
+<section class="card">
+  <h2>Gait parameters across the dataset</h2>
+  <table class="table">
+    <thead><tr><th>Parameter</th><th class="num">Control (mean ± sd)</th><th class="num">Parkinson's (mean ± sd)</th></tr></thead>
+    <tbody>
+    {% for k, v in summary.items() %}
+      <tr><td>{{ labels[k][0] }} <span class="muted">({{ labels[k][1] }})</span></td>
+        <td class="num">{{ '%.2f'|format(v.control.mean) }} ± {{ '%.2f'|format(v.control.std) }}</td>
+        <td class="num">{{ '%.2f'|format(v.parkinsons.mean) }} ± {{ '%.2f'|format(v.parkinsons.std) }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Method notes & limitations</h2>
+  <ul class="checklist">
+    <li><strong>No subject leakage:</strong> train, validation and test sets contain different people, so the score reflects new patients rather than memorised ones.</li>
+    <li><strong>Body-weight normalisation:</strong> forces are divided by each person's mean total force, so the model can't separate the groups by body mass.</li>
+    <li><strong>Per-sensor normalisation:</strong> each of the 16 sensors is divided by its own mean load. Without this step the first model memorised person-specific sensor calibration and placement (98 % training vs 72 % test window accuracy).</li>
+    <li><strong>Model selection on validation only:</strong> baseline, regularised, per-sensor-normalised and totals-only variants were compared, and the final variant was chosen on the validation subjects' scores, not the test scores. Cross-validation below gives the less noisy estimate.</li>
+    <li><strong>Augmentation:</strong> random left/right foot swap (the more affected side differs between patients), random sensor dropout, amplitude jitter and sensor noise.</li>
+    <li><strong>Limitations:</strong> one public dataset from three related studies, {{ metrics.dataset.subjects }} people. Patients were already diagnosed and mostly in mild-to-moderate stages. Performance on other sensors, early-stage disease or other movement disorders is unknown.</li>
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

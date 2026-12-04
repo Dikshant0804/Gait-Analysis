@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}GaitBeat{% endblock %} · Parkinson's gait analysis & rhythmic walking therapy</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23257de0'/><path d='M6 20h4l3-9 4 14 3-9h6' stroke='white' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M6 20h4l3-9 4 14 3-9h6"/></svg>
+        <span>GaitBeat</span>
+      </a>
+      <nav>
+        {% set p = request.path %}
+        <a href="/" class="{{ 'active' if p == '/' }}">Home</a>
+        <a href="/detect" class="{{ 'active' if p == '/detect' }}">Gait analysis</a>
+        <a href="/therapy" class="{{ 'active' if p == '/therapy' }}">Sound therapy</a>
+        <a href="/model" class="{{ 'active' if p == '/model' }}">Model & results</a>
+      </nav>
+      <button class="theme-toggle" id="themeToggle" title="Toggle dark mode" aria-label="Toggle dark mode">◐</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="wrap footer">
+    <p><strong>Research prototype - not a medical device.</strong> The prediction is produced by a machine-learning
+      model trained on a public research dataset and must not be used for diagnosis. Consult a neurologist or
+      physiotherapist before starting any walking programme, and walk with support if you are at risk of falling.</p>
+    <p class="muted">Data: Gait in Parkinson's Disease database (Hausdorff et al.), PhysioNet. Built with PyTorch, librosa and Flask.</p>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="{{ url_for('static', filename='js/common.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

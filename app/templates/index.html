@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-text">
+    <p class="eyebrow">Deep learning × neurologic music therapy</p>
+    <h1>Detect Parkinsonian gait.<br>Then walk to <span class="accent">your own beat.</span></h1>
+    <p class="lead">GaitBeat analyses foot-pressure recordings with an LSTM network to recognise the walking pattern of
+      Parkinson's disease. It then creates a rhythmic cueing track, built from music the patient chooses, at a tempo
+      matched to their own steps.</p>
+    <div class="cta-row">
+      <a class="btn primary" href="/detect">Analyse a gait recording →</a>
+      <a class="btn ghost" href="/therapy">Go straight to sound therapy</a>
+    </div>
+  </div>
+  <div class="hero-visual" aria-hidden="true">
+    <div class="steps-demo">
+      <div class="foot left"></div><div class="foot right"></div>
+      <div class="foot left"></div><div class="foot right"></div>
+    </div>
+    <div class="pulse-ring"></div>
+  </div>
+</section>
+
+<section class="pipeline">
+  <article class="card step-card">
+    <span class="step-num">1</span>
+    <h3>Gait signals</h3>
+    <p>16 pressure sensors under the feet record vertical ground-reaction force at 100 Hz while the person walks
+      (PhysioNet <em>gaitpdb</em>: 93 patients, 72 controls).</p>
+  </article>
+  <article class="card step-card">
+    <span class="step-num">2</span>
+    <h3>LSTM detection</h3>
+    <p>A bidirectional LSTM with attention reads 4-second windows of the 18 force channels and estimates the
+      probability of Parkinson's disease. Stride timing and variability are measured alongside it.</p>
+  </article>
+  <article class="card step-card">
+    <span class="step-num">3</span>
+    <h3>Rhythmic cueing</h3>
+    <p>The patient's own cadence sets the tempo. A warm-up → step-up → training → cool-down plan raises it gradually,
+      using a generated music style or the patient's own songs, tempo-matched so every beat is a step.</p>
+  </article>
+</section>
+
+{% if metrics %}
+<section class="card stats-strip">
+  {% if metrics.cross_validation %}{% set cv = metrics.cross_validation.summary.subject %}
+  <div class="stat"><span class="stat-value">{{ '%.0f'|format(cv.accuracy.mean * 100) }}%</span>
+    <span class="stat-label">accuracy on unseen people ({{ metrics.cross_validation.k }}-fold CV)</span></div>
+  <div class="stat"><span class="stat-value">{{ '%.2f'|format(cv.auc.mean) }}</span>
+    <span class="stat-label">ROC AUC, subject level (CV)</span></div>
+  {% else %}
+  <div class="stat"><span class="stat-value">{{ '%.0f'|format(metrics.test.subject.accuracy * 100) }}%</span>
+    <span class="stat-label">accuracy on held-out people</span></div>
+  <div class="stat"><span class="stat-value">{{ '%.2f'|format(metrics.test.subject.auc) }}</span>
+    <span class="stat-label">ROC AUC (subject level)</span></div>
+  {% endif %}
+  <div class="stat"><span class="stat-value">{{ metrics.dataset.recordings }}</span>
+    <span class="stat-label">walking recordings</span></div>
+  <div class="stat"><span class="stat-value">{{ '{:,}'.format(metrics.model.parameters) }}</span>
+    <span class="stat-label">model parameters</span></div>
+  <a class="stat-link" href="/model">Full evaluation →</a>
+</section>
+{% endif %}
+
+<section class="two-col">
+  <article class="card">
+    <h2>Why rhythm helps walking in Parkinson's</h2>
+    <p>Parkinson's disease damages the basal ganglia, the brain's internal timekeeper for automatic movements such as
+      walking. Steps become short, slow and irregular, and some people "freeze".</p>
+    <p><strong>Rhythmic Auditory Stimulation (RAS)</strong> replaces the missing internal rhythm with an external beat.
+      The auditory-motor pathway bypasses the damaged circuit, and patients usually entrain their steps to the beat
+      almost automatically. Clinical studies report longer strides, faster walking and lower stride-to-stride
+      variability while cueing.</p>
+  </article>
+  <article class="card">
+    <h2>Why the patient's own music matters</h2>
+    <p>A bare metronome works, but people practise longer with music they enjoy. Familiar, liked music also adds
+      motivation and a stronger sense of groove. GaitBeat therefore lets the patient</p>
+    <ul class="checklist">
+      <li>pick a generated style: metronome, drums, piano, ambient or dhol</li>
+      <li>upload their own songs, which are ranked by how little tempo change each one needs</li>
+      <li>keep a clear step cue (click, woodblock or soft kick) over the music</li>
+    </ul>
+  </article>
+</section>
+{% endblock %}

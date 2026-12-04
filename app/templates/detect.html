@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Gait analysis{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Gait analysis</h1>
+  <p class="lead">Upload a foot-pressure recording in the PhysioNet <em>gaitpdb</em> format (19 columns: time, 8 left
+    sensors, 8 right sensors, total left, total right, sampled at 100 Hz), or try one of the held-out test subjects.</p>
+</header>
+
+<section class="card input-card">
+  <div class="input-grid">
+    <div>
+      <h3>Upload a recording</h3>
+      <label class="dropzone" id="dropzone">
+        <input type="file" id="gaitFile" accept=".txt,.csv,.tsv" hidden>
+        <span class="dz-icon">⇪</span>
+        <span id="dzText"><strong>Drop a .txt / .csv file here</strong><br><span class="muted">or click to browse</span></span>
+      </label>
+    </div>
+    <div>
+      <h3>…or use a sample</h3>
+      <p class="muted small">These people were <strong>never seen during training</strong>. The true group is shown so you can
+        compare it with the model.</p>
+      <div class="chips" id="samples"><span class="muted small">Loading samples…</span></div>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="btn primary" id="analyzeBtn" disabled>Analyse gait</button>
+    <span class="muted small" id="selectedLabel">Nothing selected</span>
+  </div>
+</section>
+
+<div class="loading" id="loading" hidden><div class="spinner"></div><span>Running the LSTM on every 4-second window…</span></div>
+
+<section id="results" hidden>
+  <div class="result-top">
+    <article class="card verdict" id="verdictCard">
+      <div class="gauge-wrap">
+        <svg viewBox="0 0 120 120" class="gauge" aria-hidden="true">
+          <circle cx="60" cy="60" r="50" class="gauge-bg"/>
+          <circle cx="60" cy="60" r="50" class="gauge-fg" id="gaugeArc"/>
+        </svg>
+        <div class="gauge-label"><span id="probValue">-</span><small>P(Parkinson's)</small></div>
+      </div>
+      <div class="verdict-text">
+        <p class="eyebrow">Model prediction · <span id="sourceName"></span></p>
+        <h2 id="verdictLabel">-</h2>
+        <p id="verdictDetail" class="muted"></p>
+        <a class="btn primary" id="toTherapy" href="/therapy">Create my walking beat →</a>
+      </div>
+    </article>
+
+    <article class="card">
+      <h3>Gait parameters</h3>
+      <table class="table" id="featTable">
+        <thead><tr><th>Parameter</th><th class="num">This walk</th><th class="num">Typical healthy</th>
+          <th class="num">Dataset control</th><th class="num">Dataset PD</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="muted small">Dataset columns show the mean of all control / Parkinson's recordings in the training data.</p>
+    </article>
+  </div>
+
+  <article class="card chart-card">
+    <div class="chart-head">
+      <div><h3>Vertical ground-reaction force</h3>
+        <p class="muted small">Total force under each foot, first 20 seconds. Each hump is one stance phase.</p></div>
+      <div class="legend" id="forceLegend"></div>
+    </div>
+    <div class="chart" id="forceChart"></div>
+  </article>
+
+  <div class="two-col">
+    <article class="card chart-card">
+      <div class="chart-head">
+        <div><h3>Prediction over time</h3>
+          <p class="muted small">P(Parkinson's) for every 4-second window. The final prediction is their mean.</p></div>
+        <button class="btn tiny ghost" id="toggleWinTable">Table</button>
+      </div>
+      <div class="chart" id="windowChart"></div>
+      <div class="table-scroll" id="winTableWrap" hidden><table class="table small" id="winTable"></table></div>
+    </article>
+    <article class="card chart-card">
+      <div class="chart-head">
+        <div><h3>Where the LSTM looked</h3>
+          <p class="muted small">Most decisive window: foot forces (top) and the attention weight the model gave each moment (bottom).</p></div>
+      </div>
+      <div class="chart" id="attnForceChart"></div>
+      <div class="chart short" id="attnChart"></div>
+    </article>
+  </div>
+
+  <article class="card therapy-teaser" id="planTeaser"></article>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/detect.js') }}"></script>{% endblock %}

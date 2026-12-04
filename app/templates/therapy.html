@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Sound therapy{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Rhythmic walking therapy</h1>
+  <p class="lead">Every beat is one step. The session starts at the patient's own cadence and gently raises the tempo,
+    which trains longer, quicker and more regular steps.</p>
+</header>
+
+<div class="banner" id="fromAnalysis" hidden></div>
+
+<!-- STEP 1: TEMPO -->
+<section class="card">
+  <div class="section-title"><span class="step-num">1</span><h2>Tempo plan</h2></div>
+  <div class="form-grid">
+    <label>Preferred cadence <span class="muted">(steps/min)</span>
+      <input type="number" id="cadence" min="{{ min_bpm }}" max="{{ max_bpm }}" step="1" value="100">
+    </label>
+    <label>Tempo increase in training <span class="muted">(%)</span>
+      <input type="number" id="increase" min="0" max="20" step="1" placeholder="auto">
+    </label>
+    <label>Session length <span class="muted">(min)</span>
+      <input type="number" id="minutes" min="1" max="{{ max_min }}" step="1" value="10">
+    </label>
+    <div class="tap-box">
+      <span class="small muted">Don't know your cadence? Walk on the spot and tap each step (or press <kbd>Space</kbd>).</span>
+      <div class="tap-row">
+        <button class="btn ghost" id="tapBtn">👣 Tap step</button>
+        <span id="tapResult" class="small muted">0 taps</span>
+      </div>
+    </div>
+  </div>
+  <div class="actions"><button class="btn" id="planBtn">Update plan</button></div>
+
+  <div id="planView">
+    <div class="phase-bar" id="phaseBar"></div>
+    <ul class="reasons" id="reasons"></ul>
+  </div>
+</section>
+
+<!-- STEP 2: MUSIC -->
+<section class="card">
+  <div class="section-title"><span class="step-num">2</span><h2>Choose your music</h2></div>
+  <div class="style-grid" id="styleGrid">
+    {% for key, s in styles.items() %}
+    <button class="style-card {{ 'selected' if key == 'drums' }}" data-style="{{ key }}">
+      <span class="style-icon">{{ s.icon }}</span>
+      <strong>{{ s.name }}</strong>
+      <span class="small muted">{{ s.desc }}</span>
+      <span class="preview-link small" data-preview="{{ key }}">▶ preview</span>
+    </button>
+    {% endfor %}
+    <button class="style-card" data-style="user">
+      <span class="style-icon">🎵</span>
+      <strong>My own music</strong>
+      <span class="small muted">Upload favourite songs. They are time-stretched so the beat matches each step.</span>
+    </button>
+  </div>
+
+  <div id="userMusic" hidden>
+    <label class="dropzone compact" id="musicDrop">
+      <input type="file" id="musicFiles" accept=".mp3,.wav,.flac,.ogg" multiple hidden>
+      <span class="dz-icon">♫</span>
+      <span><strong>Add songs</strong> <span class="muted">MP3, WAV, FLAC or OGG · several at once</span></span>
+    </label>
+    <div class="loading inline" id="musicLoading" hidden><div class="spinner"></div><span>Detecting tempo…</span></div>
+    <table class="table" id="songTable" hidden>
+      <thead><tr><th></th><th>Song</th><th class="num">Song tempo</th><th class="num">Tempo change</th><th>Fit</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="muted small">Songs that need less than ±10 % change sound the most natural. Half-time and double-time
+      are used automatically, e.g. a 60 BPM ballad can drive 120 steps/min.</p>
+  </div>
+</section>
+
+<!-- STEP 3: CUE -->
+<section class="card">
+  <div class="section-title"><span class="step-num">3</span><h2>Step cue</h2></div>
+  <div class="form-grid">
+    <label>Cue sound
+      <select id="cueSound">
+        <option value="click">Click (high = left, low = right)</option>
+        <option value="woodblock">Woodblock</option>
+        <option value="kick">Soft kick drum</option>
+      </select>
+    </label>
+    <label>Cue loudness <span class="muted" id="cueVal">50 %</span>
+      <input type="range" id="cueLevel" min="0" max="100" value="50">
+    </label>
+  </div>
+  <div class="actions">
+    <button class="btn primary big" id="generateBtn">Generate my session</button>
+    <div class="loading inline" id="genLoading" hidden><div class="spinner"></div><span id="genMsg">Composing…</span></div>
+  </div>
+</section>
+
+<!-- PLAYER -->
+<section class="card player" id="player" hidden>
+  <div class="player-grid">
+    <div class="feet" aria-hidden="true">
+      <div class="foot-big left" id="footL"><span>L</span></div>
+      <div class="foot-big right" id="footR"><span>R</span></div>
+    </div>
+    <div class="player-main">
+      <p class="eyebrow" id="nowPhase">Ready</p>
+      <div class="bpm-display"><span id="nowBpm">-</span><small>steps / min</small></div>
+      <audio id="audio" controls preload="auto"></audio>
+      <div class="phase-bar thin" id="playerPhases"><div class="playhead" id="playhead"></div></div>
+      <div class="actions">
+        <a class="btn ghost" id="downloadBtn" download>⬇ Download MP3</a>
+        <span class="muted small" id="trackInfo"></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- LIVE METRONOME -->
+<section class="card">
+  <div class="section-title"><span class="step-num">♪</span><h2>Quick practice metronome</h2></div>
+  <p class="muted">An instant cue in the browser with nothing to generate. Change the tempo while it plays.</p>
+  <div class="metro">
+    <button class="btn primary" id="metroBtn">▶ Start</button>
+    <input type="range" id="metroBpm" min="{{ min_bpm }}" max="{{ max_bpm }}" value="100">
+    <span class="metro-bpm"><strong id="metroBpmVal">100</strong> steps/min</span>
+    <div class="metro-dots"><span class="dot" id="dotL">L</span><span class="dot" id="dotR">R</span></div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/therapy.js') }}"></script>{% endblock %}
